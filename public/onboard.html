@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up your ShiftProof account</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/css/paypoint.css">
+</head>
+<body>
+
+<div class="onboard-page">
+  <div class="onboard-card" id="card">
+    <div class="panel"><div class="panel__body">
+      <div class="skeleton" style="height:180px"></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { api } from '/js/api.js';
+import { icon, escapeHtml, toast } from '/js/ui.js';
+import { mountDocumentPicker } from '/js/idupload.js';
+
+let picker = null;
+
+const card = document.getElementById('card');
+const token = new URLSearchParams(location.search).get('token');
+
+if (!token) {
+  fail('This link is missing its token', 'Ask your admin to send you a fresh onboarding link.');
+} else {
+  start();
+}
+
+async function start() {
+  let invite;
+  try {
+    invite = (await api.get('auth/invite', { token })).invite;
+  } catch (err) {
+    return fail('This link cannot be used', err.message);
+  }
+  form(invite);
+}
+
+function fail(title, message) {
+  card.innerHTML = `
+    <div class="panel"><div class="panel__body">
+      <div class="empty">
+        ${icon('alert')}
+        <h3>${escapeHtml(title)}</h3>
+        <p>${escapeHtml(message)}</p>
+      </div>
+    </div></div>`;
+}
+
+function form(invite) {
+  card.innerHTML = `
+    <div class="onboard-card__head">
+      <h1>Welcome, ${escapeHtml(invite.name.split(' ')[0])}</h1>
+      <p>Set up your account so you can clock in and get paid.</p>
+    </div>
+
+    <div class="panel" style="border-radius:0 0 14px 14px;border-top:0">
+      <div class="panel__body">
+        <div class="steps">
+          <div class="step step--done"></div><div class="step"></div><div class="step"></div>
+        </div>
+
+        <div class="inline-note inline-note--brand" style="margin-bottom:20px">
+          ${icon('lock')}
+          <div>Your role and pay are already set by your admin, so there is nothing to fill in
+          for those. Everything below is yours to enter.</div>
+        </div>
+
+        <fieldset class="fieldset">
+          <legend>Your details</legend>
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label">Name</label>
+              <div class="locked">${icon('lock')}${escapeHtml(invite.name)}</div>
+            </div>
+            <div class="field">
+              <label class="field__label">Role</label>
+              <div class="locked">${icon('lock')}${escapeHtml(invite.roleTitle || invite.classification || 'Team member')}</div>
+            </div>
+          </div>
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label" for="city">Where are you based?</label>
+              <input class="input" id="city" placeholder="e.g. Islamabad, Pakistan">
+            </div>
+            <div class="field">
+              <label class="field__label" for="phone">Phone</label>
+              <input class="input" id="phone" type="tel">
+            </div>
+          </div>
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label" for="govtId">Government ID number</label>
+              <input class="input" id="govtId">
+            </div>
+            <div class="field">
+              <label class="field__label" for="address">Address</label>
+              <input class="input" id="address">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Where you want to be paid</legend>
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label" for="bankName">Bank</label>
+              <input class="input" id="bankName">
+            </div>
+            <div class="field">
+              <label class="field__label" for="bankBranch">Branch</label>
+              <input class="input" id="bankBranch">
+            </div>
+            <div class="field">
+              <label class="field__label" for="accountHolder">Account holder name</label>
+              <input class="input" id="accountHolder" value="${escapeHtml(invite.name)}">
+            </div>
+            <div class="field">
+              <label class="field__label" for="accountNumber">Account number</label>
+              <input class="input" id="accountNumber">
+            </div>
+            <div class="field">
+              <label class="field__label" for="iban">IBAN</label>
+              <input class="input" id="iban">
+            </div>
+            <div class="field">
+              <label class="field__label" for="swift">SWIFT / BIC</label>
+              <input class="input" id="swift">
+            </div>
+            <div class="field">
+              <label class="field__label" for="accountCurrency">Account currency</label>
+              <select class="select" id="accountCurrency">
+                <option value="PKR">PKR — Pakistani rupee</option>
+                <option value="USD">USD — US dollar</option>
+                <option value="AED">AED — UAE dirham</option>
+                <option value="GBP">GBP — Pound sterling</option>
+                <option value="EUR">EUR — Euro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="accountType">Account type</label>
+              <select class="select" id="accountType">
+                <option value="Current">Current</option>
+                <option value="Savings">Savings</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Proof of identity</legend>
+          <p class="tiny muted" style="margin:0 0 12px">
+            Upload either your passport or your CNIC — whichever you have. Only your
+            admin and the company's executive can see these.</p>
+          <div id="docPicker"></div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>How you sign in and clock in</legend>
+          <div class="field-grid field-grid--2">
+            <div class="field">
+              <label class="field__label" for="password">Password</label>
+              <input class="input" id="password" type="password" autocomplete="new-password">
+              <div class="field__hint">At least 8 characters, with a letter and a number.</div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="password2">Confirm password</label>
+              <input class="input" id="password2" type="password" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="field" style="max-width:260px">
+            <label class="field__label" for="pin">Choose your clock-in PIN</label>
+            <input class="input" id="pin" inputmode="numeric" maxlength="6" placeholder="4 to 6 digits"
+              style="font-size:20px;letter-spacing:.2em;text-align:center">
+            <div class="field__hint">Memorise this. It is what you type on the time clock, and
+              it is what proves a shift is yours.</div>
+          </div>
+        </fieldset>
+
+        <div class="field__error" id="err" style="margin-bottom:12px"></div>
+        <button class="btn btn--primary btn--lg btn--block" id="go" type="button">
+          Finish setting up
+        </button>
+      </div>
+    </div>`;
+
+  picker = mountDocumentPicker(document.getElementById('docPicker'), {
+    docType: 'passport',
+    onChange: (_docs, complete) => {
+      const steps = document.querySelectorAll('.step');
+      if (steps[1]) steps[1].classList.toggle('step--done', complete);
+    },
+  });
+
+  document.getElementById('go').addEventListener('click', submit);
+  card.querySelectorAll('input').forEach((el) =>
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); }));
+}
+
+async function submit() {
+  const val = (id) => document.getElementById(id).value.trim();
+  const err = document.getElementById('err');
+  const btn = document.getElementById('go');
+  err.textContent = '';
+
+  if (val('password') !== val('password2')) {
+    err.textContent = 'The two passwords do not match.';
+    return;
+  }
+
+  if (!picker || !picker.isComplete()) {
+    err.textContent = 'Both sides of your ID are needed before you can finish.';
+    document.getElementById('docPicker').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Setting up…';
+
+  try {
+    await api.post('auth/onboard', {
+      token,
+      password: val('password'),
+      pin: val('pin'),
+      cityLocation: val('city'),
+      phone: val('phone'),
+      govtIdNumber: val('govtId'),
+      residentialAddress: val('address'),
+      bankName: val('bankName'),
+      bankBranch: val('bankBranch'),
+      accountHolder: val('accountHolder'),
+      accountNumber: val('accountNumber'),
+      iban: val('iban'),
+      swiftCode: val('swift'),
+      accountCurrency: val('accountCurrency'),
+      accountType: val('accountType'),
+      documents: picker.collected(),
+    });
+
+    card.innerHTML = `
+      <div class="panel"><div class="panel__body">
+        <div class="empty">
+          ${icon('checkCircle')}
+          <h3>You are all set</h3>
+          <p>Your account is ready. Use your PIN on the time clock to start a shift.</p>
+          <a class="btn btn--primary" href="/app/">Go to ShiftProof</a>
+        </div>
+      </div></div>`;
+  } catch (ex) {
+    err.textContent = ex.message;
+    btn.disabled = false;
+    btn.textContent = 'Finish setting up';
+  }
+}
+</script>
+</body>
+</html>

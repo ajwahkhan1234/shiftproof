@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#012255">
+  <title>Payday Panic Party · ShiftProof</title>
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/party/party.css">
+</head>
+<body>
+  <header class="top">
+    <img class="logo" src="/brand/shiftproof-logo.png" alt="ShiftProof">
+    <div id="title" class="ptitle"></div>
+    <div class="phase"><span id="phase" class="pill">SETUP</span><span id="clock" class="clock"></span></div>
+    <span id="chip" class="chip">● CONNECTING</span>
+  </header>
+
+  <main id="setup" class="setup">
+    <div class="panel">
+      <div id="setupTitle"></div>
+      <p>Everyone in the room becomes a worker. Their pay is locked in escrow, they clock in by scanning this screen, the boss tries every trick — and the contract blocks him. Live on <b id="netName">the chain</b>.</p>
+      <form id="passForm">
+        <label>Presenter passcode <input id="pass" type="password" autocomplete="current-password" required></label>
+        <button class="pbtn" type="submit">UNLOCK</button>
+      </form>
+      <form id="startForm" hidden>
+        <div class="row">
+          <label>Lobby (min) <input id="lobby" type="number" min="0" max="15" value="1"></label>
+          <label>Shift (min) <input id="mins" type="number" min="1" max="60" value="5"></label>
+        </div>
+        <button class="pbtn big" type="submit">START PARTY</button>
+        <p class="fine">This browser makes the site key and signs the rotating QR. The key never leaves this screen.</p>
+      </form>
+      <p id="setupMsg" class="msg"></p>
+    </div>
+  </main>
+
+  <main id="live" class="live" hidden>
+    <section class="qrcol">
+      <div class="qrcard" id="qrCard">
+        <div class="qrhead" id="qrHead">SCAN TO JOIN</div>
+        <canvas id="bigQr"></canvas>
+        <div class="qrsub" id="qrSub"></div>
+        <div class="rot" id="rot" hidden><div class="bar"><span id="rotBar"></span></div><span id="rotLeft"></span></div>
+      </div>
+      <div class="joinmini" id="joinMini" hidden><canvas id="joinQr"></canvas><div><b>JOIN</b><br><span id="joinUrl"></span></div></div>
+    </section>
+
+    <section class="guests">
+      <div class="sh">WORKERS <span id="gCount"></span></div>
+      <div id="guestGrid" class="grid"></div>
+    </section>
+
+    <section class="feed">
+      <div class="sh">LIVE TRANSACTIONS</div>
+      <ul id="feed"></ul>
+    </section>
+  </main>
+
+  <footer id="bottom" class="bottom" hidden>
+    <div class="totals">
+      <div><span>WORKERS</span><b id="tGuests">0</b></div>
+      <div><span>LOCKED IN ESCROW</span><b id="tLocked">Rs 0</b></div>
+      <div><span>CLOCKED IN</span><b id="tIn">0</b></div>
+      <div class="paidT"><span>PAID OUT</span><b id="tPaid">Rs 0</b></div>
+    </div>
+    <div class="boss">
+      <div class="bosslabel"><canvas id="bossFace" width="14" height="17"></canvas><span>THE SHADY BOSS TRIES…</span></div>
+      <button class="trick" data-trick="forge">FORGE THE LEDGER</button>
+      <button class="trick" data-trick="steal">TAKE LOCKED WAGES</button>
+      <button class="trick" data-trick="halfwage">HALF MIN. WAGE</button>
+      <button class="trick" data-trick="cancel">CANCEL AFTER CHECK-IN</button>
+      <button class="trick" data-trick="fakeqr">FAKE QR CODE</button>
+      <button class="endbtn" id="endBtn">END SHIFT</button>
+    </div>
+  </footer>
+
+  <div id="blocked" class="blocked" hidden></div>
+  <div id="payday" class="payday" hidden></div>
+  <canvas id="fx" class="fx"></canvas>
+
+  <script type="module" src="/party/party.js"></script>
+</body>
+</html>

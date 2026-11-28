@@ -1,0 +1,31 @@
+{
+  "name": "paypoint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PayPoint — workforce time tracking and semi-monthly payroll settlement portal",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "dev": "vercel dev",
+    "test": "node --test \"tests/*.test.js\"",
+    "start": "node scripts/dev-server.js",
+    "vendor": "esbuild scripts/vendor-entry.js --bundle --format=esm --minify --outfile=public/js/vendor/chain.js",
+    "build": "npm --prefix landing run build && cp -R landing/dist/. public/"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "nodemailer": "^10.0.3",
+    "pdfkit": "^0.20.2",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4"
+  }
+}

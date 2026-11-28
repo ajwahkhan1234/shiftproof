@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site QR · ShiftProof</title>
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    :root { --navy: #012255; --blue: #0054d0; --sky: #007bfc; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: radial-gradient(1200px 700px at 50% -10%, #0a3a8f 0%, #012255 55%, #000c24 100%); color: #fff;
+      font: 15px/1.5 "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; }
+    header img { height: 34px; }
+    .meta { font-size: 13px; color: rgba(255,255,255,.7); text-align: right; }
+    main { flex: 1; display: grid; place-items: center; padding: 10px 16px 30px; }
+    .card { background: #fff; color: var(--navy); border-radius: 28px; padding: 28px; width: min(92vw, 560px); text-align: center;
+      box-shadow: 0 40px 80px -30px rgba(0,0,0,.6); }
+    .qr { position: relative; width: 100%; aspect-ratio: 1; }
+    .qr canvas { width: 100% !important; height: auto !important; image-rendering: pixelated; }
+    h1 { font-size: 22px; margin: 16px 0 2px; letter-spacing: -.01em; }
+    .sub { color: #4a5470; font-size: 14px; }
+    .timer { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar { height: 6px; width: 180px; background: #e6edfc; border-radius: 6px; overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--blue); transition: width 1s linear; }
+    .pair { max-width: 560px; text-align: center; }
+    code { background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 8px; font-size: 14px; word-break: break-all; display: inline-block; margin: 8px 0; }
+    .btn { display: inline-block; border: 1px solid rgba(255,255,255,.4); color: #fff; background: transparent; border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; }
+    .foot { text-align: center; font-size: 12px; color: rgba(255,255,255,.55); padding-bottom: 18px; }
+    .copy { margin-top: 10px; background: none; border: 0; color: var(--blue); font: 600 12px/1 inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/brand/shiftproof-logo.png" alt="ShiftProof" style="background:#fff;border-radius:8px;padding:6px 10px">
+    <div class="meta" id="meta"></div>
+  </header>
+  <main id="main"></main>
+  <div class="foot">This device holds the site key. It never leaves this screen. Codes are signed here and rotate every 30 seconds.</div>
+
+<script type="module">
+  import { generatePrivateKey, privateKeyToAccount, keccak256, encodeAbiParameters, QRCode } from '/js/vendor/chain.js';
+
+  const ROTATE = 30;
+  const params = new URLSearchParams(location.search);
+  const siteId = params.get('site');
+  const main = document.getElementById('main');
+
+  function key() {
+    let k = null;
+    try { k = JSON.parse(localStorage.getItem('sp_site_key') || 'null'); } catch {}
+    if (!k) {
+      const pk = generatePrivateKey();
+      k = { pk, address: privateKeyToAccount(pk).address };
+      try { localStorage.setItem('sp_site_key', JSON.stringify(k)); } catch {}
+    }
+    return k;
+  }
+
+  const k = key();
+  const account = privateKeyToAccount(k.pk);
+
+  let cfg = null;
+  try { cfg = await (await fetch('/api/chain/config')).json(); } catch {}
+  try { if (cfg) localStorage.setItem('sp_cfg', JSON.stringify(cfg)); else cfg = JSON.parse(localStorage.getItem('sp_cfg') || 'null'); } catch {}
+
+  document.getElementById('meta').innerHTML = `Signing device <b>${k.address.slice(0, 6)}…${k.address.slice(-4)}</b>` +
+    (cfg ? `<br>${cfg.chainName}` : '');
+
+  if (!siteId || !cfg) {
+    main.innerHTML = `<div class="pair">
+      <h1 style="color:#fff">Pair this device as a site display</h1>
+      <p style="color:rgba(255,255,255,.75)">In ShiftProof, open <b>Sites &amp; devices → Register a site</b> and enter this device's address
+        as the signing device. Then open this page with the site number, e.g. <b>/site?site=0</b>.</p>
+      <code>${k.address}</code><br>
+      <canvas id="pairQr" style="background:#fff;border-radius:12px;padding:10px;margin-top:10px"></canvas>
+    </div>`;
+    QRCode.toCanvas(document.getElementById('pairQr'), k.address, { width: 220, margin: 1 });
+  } else {
+    main.innerHTML = `<div class="card">
+      <div class="qr"><canvas id="qr"></canvas></div>
+      <h1>Scan to clock in or out</h1>
+      <div class="sub">Site #${siteId} · open <b>My shift</b> in ShiftProof and tap Clock in</div>
+      <div class="timer"><div class="bar"><span id="bar"></span></div><span id="left"></span></div>
+      <button class="copy" id="copy" type="button">Copy code (for desktop demos)</button>
+    </div>`;
+
+    let current = '';
+    let issued = 0;
+    async function refresh() {
+      const siteTime = Math.floor(Date.now() / 1000);
+      const m = keccak256(encodeAbiParameters(
+        [{ type: 'string' }, { type: 'uint256' }, { type: 'address' }, { type: 'uint256' }, { type: 'uint64' }],
+        ['ShiftProof site', BigInt(cfg.chainId), cfg.contracts.escrow, BigInt(siteId), BigInt(siteTime)],
+      ));
+      const sig = await account.signMessage({ message: { raw: m } });
+      current = `SP1|${siteId}|${siteTime}|${sig}`;
+      issued = Date.now();
+      await QRCode.toCanvas(document.getElementById('qr'), current, { width: 600, margin: 1, errorCorrectionLevel: 'M',
+        color: { dark: '#012255', light: '#ffffff' } });
+    }
+    function tick() {
+      const left = Math.max(0, ROTATE - Math.floor((Date.now() - issued) / 1000));
+      document.getElementById('left').textContent = `${left}s`;
+      document.getElementById('bar').style.width = `${(left / ROTATE) * 100}%`;
+      if (left === 0) refresh();
+    }
+    await refresh();
+    setInterval(tick, 1000);
+    tick();
+    document.getElementById('copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(current); document.getElementById('copy').textContent = 'Copied'; } catch {}
+      setTimeout(() => { document.getElementById('copy').textContent = 'Copy code (for desktop demos)'; }, 1500);
+    });
+    try { await navigator.wakeLock?.request('screen'); } catch {}
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arbiter · ShiftProof</title>
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="/css/paypoint.css">
+  <link rel="stylesheet" href="/css/shiftproof.css">
+  <style>
+    body { background: var(--page); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+    .top { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+    .top img { height: 36px; }
+    .top h1 { font-size: 22px; margin: 0; }
+    .dispute { margin-bottom: 16px; }
+    .split { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; margin-top: 14px; }
+    .split input[type=range] { width: 100%; }
+    .amounts { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+    .reason { background: var(--surface-sunken); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; white-space: pre-wrap; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; font-size: 13px; }
+    .grid b { display: block; font-size: 15px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } .split { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="/brand/sp-mark.png" alt="">
+    <div><h1>Arbiter</h1><div class="tiny muted" id="who">Resolves disputed shifts by splitting the locked pay</div></div>
+  </div>
+  <div class="inline-note inline-note--warn" style="margin-bottom:18px">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <div>For the hackathon the arbiter is one admin address, separate from the employer and the deployer.
+      A multi-signature panel or a DAO is the next step.</div>
+  </div>
+  <div id="host"></div>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script type="module">
+  const host = document.getElementById('host');
+  let pass = sessionStorage.getItem('sp_arb') || '';
+  const rs = (n) => `Rs ${Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 })}`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, k = 'info') => {
+    const t = document.createElement('div'); t.className = `toast toast--${k}`; t.innerHTML = m;
+    document.getElementById('toasts').appendChild(t); setTimeout(() => t.remove(), 6000);
+  };
+
+  async function call(path, body) {
+    const r = await fetch(`/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-arbiter-passcode': pass }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; }
+    return j;
+  }
+
+  function login(msg = '') {
+    host.innerHTML = `<section class="panel"><div class="panel__body" style="max-width:380px">
+      <div class="field"><label class="field__label" for="p">Arbiter passcode</label><input class="input" id="p" type="password"></div>
+      <div class="field__error">${esc(msg)}</div>
+      <button class="btn btn--primary" id="go" type="button">Open</button></div></section>`;
+    host.querySelector('#go').onclick = () => { pass = host.querySelector('#p').value; sessionStorage.setItem('sp_arb', pass); load(); };
+  }
+
+  async function load() {
+    let d;
+    try { d = await call('chain/arbiter/disputes'); } catch (e) { return login(e.status === 401 ? 'Wrong passcode.' : e.message); }
+    document.getElementById('who').innerHTML = `Arbiter address <a class="tx-link" href="${esc(d.arbiterUrl || '#')}" target="_blank">${d.arbiter.slice(0, 6)}…${d.arbiter.slice(-4)}</a>`;
+    const open = d.disputes.filter((x) => x.status === 'Disputed');
+    const done = d.disputes.filter((x) => x.status === 'Resolved');
+    host.innerHTML = `
+      <h2 style="font-size:16px;margin:0 0 10px">Waiting for a decision (${open.length})</h2>
+      ${open.length ? open.map(card).join('') : '<p class="muted tiny">No open disputes.</p>'}
+      <h2 style="font-size:16px;margin:26px 0 10px">Resolved (${done.length})</h2>
+      ${done.map((s) => `<section class="panel dispute"><div class="panel__body">
+        <b>Shift #${s.id}</b> · ${esc(s.workerName)} · ${esc(s.siteName)} — worker received <b>${rs(s.payable)}</b> of ${rs(s.locked)}
+        ${s.tx.release ? `<a class="tx-link" href="${esc(s.tx.release)}" target="_blank">tx ↗</a>` : ''}</div></section>`).join('')}`;
+    host.querySelectorAll('[data-shift]').forEach(wire);
+  }
+
+  const hrs = (a, b) => (a && b ? ((new Date(b) - new Date(a)) / 3600000).toFixed(2) : '—');
+  const t = (iso) => (iso ? new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+  function card(s) {
+    return `<section class="panel dispute" data-shift="${s.id}" data-locked="${s.locked}" data-payable="${s.payable}">
+      <div class="panel__head"><h2>Shift #${s.id} · ${esc(s.workerName)}</h2>
+        <span class="pill pill--rejected">Raised by the ${esc(s.raisedBy || 'party')}</span></div>
+      <div class="panel__body">
+        <div class="grid">
+          <div><span class="muted">Site</span><b>${esc(s.siteName)}</b></div>
+          <div><span class="muted">Scheduled</span><b>${t(s.start)} – ${new Date(s.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b></div>
+          <div><span class="muted">Verified on-chain</span><b>${t(s.checkIn)} → ${s.checkOut ? new Date(s.checkOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'} (${hrs(s.checkIn, s.checkOut)} h)</b></div>
+          <div><span class="muted">Contract computed</span><b>${rs(s.payable)} of ${rs(s.locked)} locked</b></div>
+        </div>
+        ${s.flagged ? '<div class="inline-note inline-note--warn" style="margin-top:10px">Location check failed at clock-in or clock-out (flag only).</div>' : ''}
+        <div class="reason">${esc(s.dispute || '(no text)')}</div>
+        <div class="split">
+          <div><input type="range" min="0" max="${s.locked}" step="0.01" value="${s.payable}">
+            <div class="amounts"><span>Worker <b data-w></b></span><span>Back to employer <b data-e></b></span></div></div>
+          <button class="btn btn--primary" data-go type="button">Resolve on-chain</button>
+        </div>
+      </div></section>`;
+  }
+
+  function wire(el) {
+    const range = el.querySelector('input[type=range]');
+    const locked = Number(el.dataset.locked);
+    const paint = () => { el.querySelector('[data-w]').textContent = rs(range.value); el.querySelector('[data-e]').textContent = rs(locked - Number(range.value)); };
+    range.oninput = paint; paint();
+    el.querySelector('[data-go]').onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = 'Recording on-chain…';
+      try {
+        const r = await call('chain/arbiter/resolve', { shiftId: Number(el.dataset.shift), workerAmount: Number(range.value) });
+        toast(`Resolved. ${r.url ? `<a href="${esc(r.url)}" target="_blank" style="color:inherit;text-decoration:underline">View transaction ↗</a>` : ''}`, 'ok');
+        load();
+      } catch (err) { toast(esc(err.message), 'bad'); e.target.disabled = false; e.target.textContent = 'Resolve on-chain'; }
+    };
+  }
+
+  pass ? load() : login();
+</script>
+</body>
+</html>

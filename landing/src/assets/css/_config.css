@@ -1,0 +1,46 @@
+/* ShiftProof brand tokens, sampled from the logo (ShiftProof Logo with Dynamic S Icon.png).
+   Blue (#004BC6, "Proof") is action: buttons, links, focus, clock actions.
+   Navy (#01102A, "Shift") is money and the record: escrow, payouts, on-chain proof.
+   Bright blue (#007BFC) is the highlight of the S mark, used sparingly on dark surfaces. */
+@theme {
+    --font-body: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+    --color-primary: #004bc6;
+    --color-primary-hover: #003ea6;
+    --color-primary-ink: #002256;
+    --color-primary-wash: #e8f0fd;
+    --color-primary-line: #c3d6f8;
+
+    --color-bright: #007bfc;
+    --color-bright-soft: #7fb8ff;
+
+    --color-money: #01102a;
+    --color-money-hover: #0b1f47;
+    --color-money-wash: #e7ebf3;
+
+    --color-ok: #127a45;
+    --color-ok-wash: #e7f6ed;
+    --color-ok-line: #b9e3cb;
+    --color-warn: #9a5b00;
+    --color-warn-wash: #fdf1dc;
+    --color-warn-line: #f3ddb2;
+    --color-bad: #b4232b;
+
+    --color-body-bg: #f6f8fb;
+    --color-body-color: var(--color-default-600);
+
+    --color-default-50: #f8f9fc;
+    --color-default-100: #f2f4f9;
+    --color-default-200: #e6eaf2;
+    --color-default-300: #d3d9e6;
+    --color-default-400: #a2a9bb;
+    --color-default-500: #6b7390;
+    --color-default-600: #4a5470;
+    --color-default-700: #36405e;
+    --color-default-800: #1d2a4c;
+    --color-default-900: #0b1a3c;
+    --color-default-950: #01102a;
+
+    --animate-marquee-left: marquee-left 65s linear infinite;
+}

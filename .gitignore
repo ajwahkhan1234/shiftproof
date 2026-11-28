@@ -1,0 +1,17 @@
+node_modules/
+.vercel/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vercel
+.env*
+backups/
+.demo-keys*.json
+
+# landing build output, copied into public/ at build time
+public/index.html
+public/assets/
+public/og.jpg
+public/favicon-*.png

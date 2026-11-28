@@ -1,0 +1,6 @@
+dist
+node_modules
+.eslintrc.cjs
+*.min.js
+package-lock.json
+bun.lockb

@@ -1,0 +1,121 @@
+@layer base {
+    html {
+        @apply w-full scroll-smooth;
+        scroll-padding-top: 6.5rem;
+    }
+
+    body {
+        @apply font-body bg-body-bg text-body-color md:text-lg text-base leading-[1.3em] font-medium overflow-x-clip;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        @apply font-heading leading-[1.3] font-semibold text-default-900;
+    }
+
+    button:not(:disabled), [role="button"]:not(:disabled) {
+        @apply cursor-pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 3px;
+    }
+}
+
+.container {
+    @apply lg:px-0 md:px-5 px-3.5 max-w-300 mx-auto;
+}
+@media (min-width: 1024px) and (max-width: 1260px) {
+    .container { padding-inline: 1.5rem; }
+}
+
+/* Marquees */
+@keyframes marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+.animate-marquee-left { animation: marquee-left 65s linear infinite; }
+.animate-marquee-right { animation: marquee-right 65s linear infinite; }
+.animate-marquee { animation: marquee 55s linear infinite; width: max-content; flex-shrink: 0; }
+.chip-marquee { animation: marquee-left 28s linear infinite; }
+.marquee-pause:hover .animate-marquee { animation-play-state: paused; }
+
+/* The little rotating picture inside the statement headline */
+@keyframes imageSwap { 0%, 22% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes imageSwap2 { 0%, 22% { opacity: 0; } 25%, 47% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes imageSwap3 { 0%, 47% { opacity: 0; } 50%, 72% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes imageSwap4 { 0%, 72% { opacity: 0; } 75%, 97% { opacity: 1; } 100% { opacity: 0; } }
+.animate-imageSwap { animation: imageSwap 8s infinite; }
+.animate-imageSwap2 { animation: imageSwap2 8s infinite; }
+.animate-imageSwap3 { animation: imageSwap3 8s infinite; }
+.animate-imageSwap4 { animation: imageSwap4 8s infinite; }
+
+/* Sections ease in once as they arrive. Nothing depends on it to be readable. */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.is-in { opacity: 1; transform: none; }
+
+/* Sticky nav pills close up once the page scrolls */
+.nav-gap { transition: width .5s ease; }
+.nav-sticky-on .nav-gap { width: .625rem; }
+
+.story-slide { transition: opacity .5s ease, transform .5s ease; opacity: .45; transform: scale(.96); }
+.swiper-slide-active .story-slide { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .animate-marquee, .animate-marquee-left, .animate-marquee-right, .chip-marquee,
+    .animate-imageSwap, .animate-imageSwap2, .animate-imageSwap3, .animate-imageSwap4 { animation: none !important; }
+    .animate-imageSwap2, .animate-imageSwap3, .animate-imageSwap4 { opacity: 0; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* ------------------------------------------------------------------
+   Motion. Staggered children use an animation with backwards fill, not a
+   transition with delays, so hover states stay instant once they've arrived.
+   ------------------------------------------------------------------ */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes rise-big { from { opacity: 0; transform: translateY(56px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.8); } 70% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes ring {
+    0%, 76%, 100% { transform: rotate(0); }
+    80% { transform: rotate(13deg); } 84% { transform: rotate(-11deg); }
+    88% { transform: rotate(8deg); } 92% { transform: rotate(-5deg); } 96% { transform: rotate(2deg); }
+}
+@keyframes ping { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+
+.reveal-stagger:not(.is-in) > * { opacity: 0; }
+.reveal-stagger.is-in > * { animation: rise .65s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--base, 0ms) + var(--i, 0) * 75ms); }
+.reveal-stagger.stagger-side.is-in > * { animation-name: slide-in; }
+.reveal-stagger > :nth-child(2) { --i: 1; }
+.reveal-stagger > :nth-child(3) { --i: 2; }
+.reveal-stagger > :nth-child(4) { --i: 3; }
+.reveal-stagger > :nth-child(5) { --i: 4; }
+.reveal-stagger > :nth-child(6) { --i: 5; }
+.reveal-stagger > :nth-child(7) { --i: 6; }
+
+.hero-in { animation: rise .8s cubic-bezier(.2,.7,.2,1) backwards; animation-delay: var(--d, 0ms); }
+.hero-phone { animation: rise-big 1s cubic-bezier(.2,.7,.2,1) .35s backwards; }
+.hero-float { animation: rise .8s cubic-bezier(.2,.7,.2,1) var(--d, 700ms) backwards, bob 7s ease-in-out calc(var(--d, 700ms) + 800ms) infinite; }
+
+.float-slow { animation: bob 8s ease-in-out infinite; }
+.float-card { animation: bob 6.5s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+
+.is-in .rise-in { animation: rise-big .95s cubic-bezier(.2,.7,.2,1) .15s backwards; }
+.is-in .pop-in { animation: pop .55s ease-out var(--d, .35s) backwards; }
+.is-in .bell-ring { animation: ring 5.5s ease-in-out 1s infinite; transform-origin: 50% 10%; }
+.tab-in { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+
+.lift { transition: transform .25s ease, box-shadow .25s ease; }
+.lift:hover { transform: translateY(-5px); box-shadow: 0 18px 36px -18px rgb(15 30 66 / .28); }
+
+.live-dot { position: relative; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: inherit; animation: ping 2.6s ease-out infinite; animation-delay: var(--d, 0ms); }
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal-stagger:not(.is-in) > * { opacity: 1; }
+    .reveal-stagger.is-in > *, .hero-in, .hero-phone, .hero-float, .float-slow, .float-card,
+    .is-in .rise-in, .is-in .pop-in, .is-in .bell-ring, .tab-in, .live-dot::after { animation: none !important; }
+    .lift:hover { transform: none; }
+}
